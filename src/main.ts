@@ -1,9 +1,21 @@
-// The entry point. For now only the canvas the scene will be drawn on; the next steps add the
-// model, the events, update() and the view (see README.md).
+// The entry point: the canvas the scene will be drawn on, and the runtime that holds the scene.
+// Nothing dispatches events yet; input and drawing come with the next steps (see README.md).
 
 import './style.css'
+import { createRuntime } from './core/runtime.ts'
+import { emptyScene } from './scene/scene.ts'
+import { updateScene } from './scene/update.ts'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('index.html has no #app element')
 const canvas = document.createElement('canvas')
 app.append(canvas)
+
+const runtime = createRuntime({
+  model: emptyScene(),
+  update: updateScene,
+  perform: () => {},        // there are no effects yet (SceneEffect is never)
+})
+
+// While developing: every event and the scene after it, in the browser's console.
+if (import.meta.env.DEV) runtime.subscribe((scene, event) => console.debug(event.type, event, scene))

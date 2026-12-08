@@ -52,7 +52,7 @@ there so far.
 | Step | What | Status |
 |---|---|---|
 | 1 | The project: Vite + TypeScript, an empty canvas, this plan | done |
-| 2 | The core: the model, events, effects, `update()`, and the runtime that runs them (tested without a browser) | |
+| 2 | The core: the model, events, effects, `update()`, and the runtime that runs them (tested without a browser) | done |
 | 3 | Behaviours: how functionality attaches to objects: their data, their event handling, their effects (tested) | |
 | 4 | The view: a WebGL2 renderer that draws objects from their appearance, and the frame loop | |
 | 5 | Animation: the model says what an object should look like; the view eases towards it over time | |
