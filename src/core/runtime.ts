@@ -58,7 +58,7 @@ export function createRuntime<Model, Event, Effect>(options: {
         const next = queue[i]
         const step = update(model, next)
         model = step.model
-        for (const listener of [...listeners]) listener(model, next)   // a copy: listeners may unsubscribe
+        for (const listener of [...listeners]) listener(model, next)   // a copy: who hears this event is fixed when it starts
         for (const effect of step.effects) perform(effect, dispatch)
       }
     } finally {

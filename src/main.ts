@@ -4,7 +4,7 @@
 import './style.css'
 import { createRuntime } from './core/runtime.ts'
 import { emptyScene } from './scene/scene.ts'
-import { updateScene } from './scene/update.ts'
+import { createSceneUpdate } from './scene/update.ts'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('index.html has no #app element')
@@ -13,8 +13,8 @@ app.append(canvas)
 
 const runtime = createRuntime({
   model: emptyScene(),
-  update: updateScene,
-  perform: () => {},        // there are no effects yet (SceneEffect is never)
+  update: createSceneUpdate([]),   // no behaviours yet
+  perform: () => {},               // so no effects either
 })
 
 // While developing: every event and the scene after it, in the browser's console.

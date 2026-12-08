@@ -3,18 +3,25 @@
 // one as it was, so earlier models stay valid for logging, comparing and tests.
 //
 //   let scene = emptyScene()
-//   scene = addObject(scene, { id: 'a' })
+//   scene = addObject(scene, createObject('a'))
 //   scene = changeObject(scene, 'a', (object) => ({ ...object }))
 //   getObject(scene, 'a')
 //   scene = removeObject(scene, 'a')
 //
-// For now an object is only its id; what it is, where it is and how it looks come with the next
-// steps (behaviours, the view).
+// An object is its id and the data of its behaviours (behaviour.ts), keyed by the behaviour's
+// name. Where it is and how it looks come with the view.
 
 export type ObjectId = string
 
 export interface SceneObject {
   readonly id: ObjectId
+  /** Each behaviour's data, under the behaviour's name; read and written through behaviour.ts. */
+  readonly behaviours: Readonly<Record<string, unknown>>
+}
+
+/** An object without behaviours yet. */
+export function createObject(id: ObjectId): SceneObject {
+  return { id, behaviours: {} }
 }
 
 export interface Scene {
