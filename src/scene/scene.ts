@@ -8,20 +8,30 @@
 //   getObject(scene, 'a')
 //   scene = removeObject(scene, 'a')
 //
-// An object is its id and the data of its behaviours (behaviour.ts), keyed by the behaviour's
-// name. Where it is and how it looks come with the view.
+// An object is its id, where it is, how it looks (appearance.ts: shapes around its position;
+// none: it isn't drawn) and the data of its behaviours (behaviour.ts), keyed by the behaviour's
+// name.
+
+import { ORIGIN } from './appearance.ts'
+import type { Shape, Vec2 } from './appearance.ts'
 
 export type ObjectId = string
 
 export interface SceneObject {
   readonly id: ObjectId
+  readonly position: Vec2
+  /** Drawn in this order, all at the object's place in the drawing order. */
+  readonly appearance: readonly Shape[]
   /** Each behaviour's data, under the behaviour's name; read and written through behaviour.ts. */
   readonly behaviours: Readonly<Record<string, unknown>>
 }
 
-/** An object without behaviours yet. */
-export function createObject(id: ObjectId): SceneObject {
-  return { id, behaviours: {} }
+/** An object without behaviours yet; at (0, 0) and invisible unless given a position and shapes. */
+export function createObject(
+  id: ObjectId,
+  { position = ORIGIN, appearance = [] }: { position?: Vec2; appearance?: readonly Shape[] } = {},
+): SceneObject {
+  return { id, position, appearance, behaviours: {} }
 }
 
 export interface Scene {

@@ -54,7 +54,7 @@ there so far.
 | 1 | The project: Vite + TypeScript, an empty canvas, this plan | done |
 | 2 | The core: the model, events, effects, `update()`, and the runtime that runs them (tested without a browser) | done |
 | 3 | Behaviours: how functionality attaches to objects: their data, their event handling, their effects (tested) | done |
-| 4 | The view: a WebGL2 renderer that draws objects from their appearance, and the frame loop | |
+| 4 | The view: a generic WebGL2 renderer with one drawer per kind of shape (circles, and a turning sphere grid), cameras (the screen), and the frame loop | done |
 | 5 | Animation: the model says what an object should look like; the view eases towards it over time | |
 | 6 | Input: pointer and keys become events; hit testing finds the object; first behaviours: pressable, draggable | |
 | 7 | Sources: the outside world as a behaviour (started and stopped by effects, results as events, cancellable); a timer as the first one (tested) | |

@@ -10,7 +10,7 @@ describe('the scene', () => {
   it('adds objects on top, in order', () => {
     const scene = addObject(addObject(emptyScene(), createObject('a')), createObject('b'))
     expect(scene.objects.map((o) => o.id)).toEqual(['a', 'b'])
-    expect(getObject(scene, 'b')).toEqual({ id: 'b', behaviours: {} })
+    expect(getObject(scene, 'b')).toEqual({ id: 'b', position: { x: 0, y: 0 }, appearance: [], behaviours: {} })
     expect(getObject(scene, 'c')).toBeUndefined()
   })
 
