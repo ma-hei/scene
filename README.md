@@ -18,7 +18,7 @@ architecture:
      └──────────── results come back as events ──┘
 ```
 
-Nothing here imports from `red-dot/`.
+It began inside the RedDot project (https://github.com/ma-hei/RedDot) and is independent of it.
 
 ## Objects and behaviours
 
@@ -38,10 +38,10 @@ behaviours, and any object can take it.
 ## Running it
 
 ```bash
-cd scene && npm install && npm run dev
+npm install && npm run dev
 ```
 
-Open **http://localhost:5174** (red-dot/ uses 5173, so both can run). `npm test` runs the tests,
+Open **http://localhost:5174**. `npm test` runs the tests,
 `npm run build` type-checks and builds.
 
 ## The steps

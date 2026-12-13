@@ -1,6 +1,6 @@
 // A walk through the runtime, the scene's update and behaviours, printed step by step.
 //
-//   cd scene && npm run example
+//   npm run example
 //
 // The scene: a button and a lamp.
 //   - The button has "relay": every tick it gets, it passes on to the lamp (an event, handled in
