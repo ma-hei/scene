@@ -13,8 +13,8 @@ describe('placedShapes', () => {
     const small = circle(4, BLUE, { x: -20, y: 5 })
     const scene = addObject(emptyScene(), createObject('a', { position: { x: 100, y: 50 }, appearance: [big, small] }))
     expect(placedShapes(scene)).toEqual([
-      { shape: big, at: { x: 100, y: 50 }, object: 'a' },
-      { shape: small, at: { x: 80, y: 55 }, object: 'a' },
+      { shape: big, at: { x: 100, y: 50 }, object: 'a', index: 0, phase: 0 },
+      { shape: small, at: { x: 80, y: 55 }, object: 'a', index: 1, phase: 0 },
     ])
   })
 
@@ -34,7 +34,7 @@ describe('batches', () => {
   // Only circles exist so far; a made-up second kind shows how batches are cut. The cast is only
   // for this test: Shape doesn't have a "square" yet.
   const placed = (kind: string, n: number) =>
-    ({ shape: { ...circle(n, RED), kind }, at: { x: 0, y: 0 }, object: String(n) }) as unknown as PlacedShape
+    ({ shape: { ...circle(n, RED), kind }, at: { x: 0, y: 0 }, object: String(n), index: 0, phase: 0 }) as unknown as PlacedShape
 
   it('puts consecutive shapes of the same kind together', () => {
     const result = batches([placed('circle', 1), placed('circle', 2)])

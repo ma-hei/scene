@@ -1,6 +1,7 @@
 // Behaviours: pieces of functionality that any object can have. A behaviour has a name, its own
 // data on each object that has it, the events it reacts to, and how it reacts: new data for the
-// object, effects for the outside world, and events for other objects (or other behaviours).
+// object, a new position or appearance for it, effects for the outside world, and events for other
+// objects (or other behaviours). It changes only its own object; others it reaches by events.
 //
 //   const counter = defineBehaviour<{ count: number }, Tick>({
 //     name: 'counter',
@@ -18,6 +19,7 @@
 // Events for behaviours may name a target: then only that object gets them. Without a target,
 // every object with a behaviour that handles the event's type gets it.
 
+import type { Shape, Vec2 } from './appearance.ts'
 import type { ObjectId, Scene, SceneObject } from './scene.ts'
 
 /** What every event for behaviours has. */
@@ -30,6 +32,10 @@ export interface BehaviourEvent {
 /** What a behaviour's react() may return; whatever it leaves out stays as it was (or is none). */
 export interface Reaction<Data, Out extends BehaviourEvent, Effect> {
   data?: Data
+  /** Where the object should be now. */
+  position?: Vec2
+  /** How the object should look now (all its shapes). */
+  appearance?: readonly Shape[]
   effects?: readonly Effect[]
   events?: readonly Out[]
 }
@@ -110,11 +116,10 @@ export function defineBehaviour<
       // anything else is left alone.
       if (data === undefined || !handles.includes(event.type)) return { object, effects: [], events: [] }
       const reaction = react({ object, data, event: event as In, scene })
-      return {
-        object: reaction.data === undefined ? object : attach(object, reaction.data),
-        effects: reaction.effects ?? [],
-        events: reaction.events ?? [],
-      }
+      let changed = reaction.data === undefined ? object : attach(object, reaction.data)
+      if (reaction.position) changed = { ...changed, position: reaction.position }
+      if (reaction.appearance) changed = { ...changed, appearance: reaction.appearance }
+      return { object: changed, effects: reaction.effects ?? [], events: reaction.events ?? [] }
     },
   }
 

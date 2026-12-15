@@ -29,6 +29,11 @@ export interface Frame {
 
 export interface ShapeDrawer<S extends Shape> {
   readonly kind: S['kind']
+  /**
+   * For shapes that turn or repeat by themselves: how fast their phase advances, in turns per
+   * second, read from the shape (animation.ts adds it up; draw() gets it as each shape's phase).
+   */
+  rate?(shape: S): number
   /** Draws these shapes, all of this drawer's kind, over what's drawn already. */
   draw(shapes: readonly PlacedShape<S>[], frame: Frame): void
   /** Frees what it put on the GPU. */

@@ -1,7 +1,8 @@
 // Draws the scene's shapes on a canvas with WebGL2, through drawers: one per kind of shape
 // (drawer.ts, drawers/). The renderer itself knows no kind of shape. It keeps the canvas at its
-// size on the page, clears it, and hands each batch of shapes to its kind's drawer, in drawing
-// order.
+// size on the page, clears it, eases the shapes towards what the model says (animation.ts, with
+// the drawers' rates for what turns by itself), and hands each batch of shapes to its kind's
+// drawer, in drawing order.
 //
 //   const renderer = createRenderer(canvas, [circleDrawer])
 //   renderer.draw(placedShapes(scene), background, time)   // every frame
@@ -12,6 +13,8 @@
 // the camera (camera.ts): for now always the screen camera.
 
 import type { Color } from '../scene/appearance.ts'
+import { createAnimator } from './animation.ts'
+import type { Rates } from './animation.ts'
 import { screenCamera } from './camera.ts'
 import type { AnyDrawerFactory, Frame, ShapeDrawer } from './drawer.ts'
 import { batches } from './shapes.ts'
@@ -22,7 +25,11 @@ export interface Renderer {
   dispose(): void
 }
 
-export function createRenderer(canvas: HTMLCanvasElement, factories: readonly AnyDrawerFactory[]): Renderer {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  factories: readonly AnyDrawerFactory[],
+  { settleMs }: { settleMs?: number } = {},
+): Renderer {
   const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
   if (!gl) throw new Error("this browser can't draw with WebGL2")
 
@@ -34,6 +41,10 @@ export function createRenderer(canvas: HTMLCanvasElement, factories: readonly An
     if (drawers.has(drawer.kind)) throw new Error(`two drawers for "${drawer.kind}"`)
     drawers.set(drawer.kind, drawer)
   }
+
+  const rates: Record<string, (shape: PlacedShape['shape']) => number> = {}
+  for (const drawer of drawers.values()) if (drawer.rate) rates[drawer.kind] = drawer.rate.bind(drawer)
+  const animator = createAnimator({ settleMs, rates: rates as Rates })
 
   return {
     draw(shapes, background, time) {
@@ -54,7 +65,7 @@ export function createRenderer(canvas: HTMLCanvasElement, factories: readonly An
       const cssHeight = height / pixelRatio
       const camera = screenCamera(cssWidth, cssHeight)      // the only camera so far (camera.ts)
       const frame: Frame = { gl, width: cssWidth, height: cssHeight, pixelRatio, time, camera }
-      for (const batch of batches(shapes)) {
+      for (const batch of batches(animator.step(shapes, time))) {
         const drawer = drawers.get(batch.kind)
         if (!drawer) throw new Error(`no drawer for shapes of kind "${batch.kind}"`)
         drawer.draw(batch.shapes, frame)

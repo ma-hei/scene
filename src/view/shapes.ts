@@ -10,20 +10,28 @@ import type { ObjectId, Scene } from '../scene/scene.ts'
 export interface PlacedShape<S extends Shape = Shape> {
   readonly shape: S
   readonly at: Vec2
-  /** The object it belongs to. */
+  /** The object it belongs to, and its place in that object's appearance. */
   readonly object: ObjectId
+  readonly index: number
+  /**
+   * For what turns or repeats by itself (a spin, a wobble): how far it has come, in turns, 0 to 1.
+   * The animation (animation.ts) advances it at the speed the shape's drawer reads from the shape.
+   */
+  readonly phase: number
 }
 
 export function placedShapes(scene: Scene): PlacedShape[] {
   const placed: PlacedShape[] = []
   for (const object of scene.objects) {
-    for (const shape of object.appearance) {
+    object.appearance.forEach((shape, index) => {
       placed.push({
         shape,
         at: { x: object.position.x + shape.offset.x, y: object.position.y + shape.offset.y },
         object: object.id,
+        index,
+        phase: 0,
       })
-    }
+    })
   }
   return placed
 }

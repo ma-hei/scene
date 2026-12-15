@@ -3,7 +3,8 @@
 //
 // How: like circles, one square per sphere, all drawn in one call (instancing). The fragment
 // shader then works out, for each pixel, which two points of the sphere lie under it (the near
-// side and the far side), turns them by the current angle (from the frame's time), and checks
+// side and the far side), turns them by the current angle (the shape's phase: animation.ts adds up
+// the turns at the shape's spin, so a change of speed doesn't make it jump), and checks
 // whether either lies on a grid line. The sphere is never made of triangles: it's computed per
 // pixel (a "sphere impostor"), seen straight on, as the flat scene has no perspective.
 
@@ -16,7 +17,7 @@ in vec2 corner;            // the square: (-1, -1) to (1, 1)
 in vec2 center;            // per sphere, in CSS pixels
 in float radius;           // per sphere, in CSS pixels
 in vec4 color;             // per sphere
-in vec3 grid;              // per sphere: spin (turns per second), meridians, parallels
+in vec3 grid;              // per sphere: phase (turns so far, 0..1), meridians, parallels
 
 uniform mat4 viewProjection;
 uniform float pixelRatio;
@@ -42,7 +43,6 @@ in vec2 unit;
 in float radiusPx;
 in vec4 lineColor;
 in vec3 gridLines;
-uniform float seconds;
 out vec4 outColor;
 
 const float PI = 3.14159265;
@@ -84,7 +84,7 @@ void main() {
   float z = sqrt(max(1.0 - r * r, 0.0));
   vec3 near = vec3(unit.x, -unit.y, z);                // the point facing us (y up, as in 3D)
   vec3 far = vec3(unit.x, -unit.y, -z);                // the point behind it
-  float angle = seconds * gridLines.x * 2.0 * PI;
+  float angle = gridLines.x * 2.0 * PI;
   float front = gridAt(turn(near, angle));
   float back = gridAt(turn(far, angle));
 
@@ -93,13 +93,12 @@ void main() {
   outColor = vec4(lineColor.rgb * alpha, alpha);       // premultiplied, as everywhere
 }`
 
-const FLOATS_PER_SPHERE = 10    // center (2), radius (1), color (4), spin, meridians, parallels (3)
+const FLOATS_PER_SPHERE = 10    // center (2), radius (1), color (4), phase, meridians, parallels (3)
 
 export const sphereGridDrawer: DrawerFactory<SphereGrid> = (gl) => {
   const program = linkProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER)
   const viewProjection = gl.getUniformLocation(program, 'viewProjection')
   const pixelRatio = gl.getUniformLocation(program, 'pixelRatio')
-  const seconds = gl.getUniformLocation(program, 'seconds')
 
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
@@ -131,17 +130,18 @@ export const sphereGridDrawer: DrawerFactory<SphereGrid> = (gl) => {
   return {
     kind: 'sphereGrid',
 
+    rate: (shape) => shape.spin,
+
     draw(shapes, frame) {
       const length = shapes.length * FLOATS_PER_SPHERE
       if (data.length < length) data = new Float32Array(length * 2)
-      shapes.forEach(({ shape, at }, i) => {
-        data.set([at.x, at.y, shape.radius, ...shape.color, shape.spin, shape.meridians, shape.parallels], i * FLOATS_PER_SPHERE)
+      shapes.forEach(({ shape, at, phase }, i) => {
+        data.set([at.x, at.y, shape.radius, ...shape.color, phase, shape.meridians, shape.parallels], i * FLOATS_PER_SPHERE)
       })
 
       gl.useProgram(program)
       gl.uniformMatrix4fv(viewProjection, false, frame.camera.viewProjection)
       gl.uniform1f(pixelRatio, frame.pixelRatio)
-      gl.uniform1f(seconds, (frame.time / 1000) % 3600)   // wrapped, so float precision stays fine
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
       gl.bindVertexArray(vao)

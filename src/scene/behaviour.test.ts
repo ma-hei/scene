@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { circle } from './appearance.ts'
 import { defineBehaviour } from './behaviour.ts'
 import { addObject, createObject, emptyScene, getObject } from './scene.ts'
 import type { Scene } from './scene.ts'
@@ -112,6 +113,25 @@ describe("the scene's update with behaviours", () => {
     const { model, effects } = update(sceneWith(x, y, almost), { type: 'tick', target: 'x' })
     expect(countOf(model, 'a')).toBe(2)
     expect(effects).toEqual([{ type: 'ring', id: 'a' }])
+  })
+
+  it("lets a behaviour move its object and change how it looks", () => {
+    type Grow = { type: 'grow'; target?: string }
+    const growing = defineBehaviour<{ size: number }, Grow>({
+      name: 'growing',
+      handles: ['grow'],
+      react: ({ object, data }) => ({
+        data: { size: data.size * 2 },
+        position: { x: object.position.x + 10, y: object.position.y },
+        appearance: [circle(data.size * 2, [1, 0, 0, 1])],
+      }),
+    })
+    const object = growing.attach(createObject('g', { appearance: [circle(5, [1, 0, 0, 1])] }), { size: 5 })
+    const { model } = createSceneUpdate<Grow>([growing.rule])(sceneWith(object), { type: 'grow' })
+    const grown = getObject(model, 'g')
+    expect(grown?.position).toEqual({ x: 10, y: 0 })
+    expect(grown?.appearance).toEqual([circle(10, [1, 0, 0, 1])])
+    expect(grown && growing.get(grown)).toEqual({ size: 10 })
   })
 
   it('stops a loop of events with an error', () => {

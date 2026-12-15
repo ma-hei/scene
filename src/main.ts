@@ -1,5 +1,6 @@
 // The entry point: the canvas, the runtime that holds the scene, and the view that draws the
-// scene every frame. Input comes with the next steps (see README.md).
+// scene every frame, easing every change (view/animation.ts). Input comes with the next step
+// (see README.md); until then, demo.ts changes the scene every 2 seconds.
 
 import './style.css'
 import { createRuntime } from './core/runtime.ts'
@@ -7,6 +8,8 @@ import { circle, sphereGrid } from './scene/appearance.ts'
 import type { Color } from './scene/appearance.ts'
 import { createObject, emptyScene } from './scene/scene.ts'
 import { createSceneUpdate } from './scene/update.ts'
+import { alternating } from './demo.ts'
+import type { Look, Toggle } from './demo.ts'
 import { startFrameLoop } from './view/frameLoop.ts'
 import { circleDrawer } from './view/drawers/circle.ts'
 import { sphereGridDrawer } from './view/drawers/sphereGrid.ts'
@@ -22,8 +25,8 @@ app.append(canvas)
 
 const runtime = createRuntime({
   model: emptyScene(),
-  update: createSceneUpdate([]),   // no behaviours yet
-  perform: () => {},               // so no effects either
+  update: createSceneUpdate<Toggle>([alternating.rule]),   // only the demo's behaviour so far
+  perform: () => {},                                       // no effects yet
 })
 
 // While developing: every event and the scene after it, in the browser's console.
@@ -34,21 +37,25 @@ if (import.meta.env.DEV) runtime.subscribe((scene, event) => console.debug(event
 const renderer = createRenderer(canvas, [circleDrawer, sphereGridDrawer])
 startFrameLoop((time) => renderer.draw(placedShapes(runtime.model()), BACKGROUND, time))
 
-// Something to look at until there's input: a red circle in the middle, with a smaller one
-// overlapping it (to see the drawing order and the smooth edges).
-runtime.dispatch({
-  type: 'add',
-  object: createObject('example', {
-    position: { x: innerWidth / 2, y: innerHeight / 2 },
-    appearance: [circle(80, [0.86, 0.15, 0.15, 1]), circle(30, [1, 1, 1, 0.6], { x: 50, y: -50 })],
-  }),
-})
+// Something to look at until there's input (demo.ts): two objects that switch between two looks
+// every 2 seconds. The model jumps from one look to the other; the view eases between them: size,
+// position, colour, and the globe's speed of turning.
+const middle = { x: innerWidth / 2, y: innerHeight / 2 }
+const RED: Color = [0.86, 0.15, 0.15, 1]
+const ORANGE: Color = [0.98, 0.55, 0.1, 1]
+const WHITE: Color = [1, 1, 1, 0.6]
 
-// A second object, of another kind: a sphere made of lines, turning around its vertical axis.
-runtime.dispatch({
-  type: 'add',
-  object: createObject('globe', {
-    position: { x: innerWidth / 2 - 220, y: innerHeight / 2 },
-    appearance: [sphereGrid(110, [0.55, 0.8, 1, 1], { spin: 0.1, meridians: 12, parallels: 5 })],
-  }),
-})
+const circles: [Look, Look] = [
+  { position: middle, appearance: [circle(80, RED), circle(30, WHITE, { x: 50, y: -50 })] },
+  { position: { x: middle.x + 120, y: middle.y + 40 }, appearance: [circle(55, ORANGE), circle(22, WHITE, { x: -40, y: 35 })] },
+]
+const globes: [Look, Look] = [
+  { position: { x: middle.x - 220, y: middle.y }, appearance: [sphereGrid(110, [0.55, 0.8, 1, 1], { spin: 0.05 })] },
+  { position: { x: middle.x - 220, y: middle.y }, appearance: [sphereGrid(80, [0.5, 1, 0.6, 1], { spin: 0.5 })] },
+]
+
+for (const [id, looks] of [['example', circles], ['globe', globes]] as const) {
+  const object = createObject(id, looks[0])
+  runtime.dispatch({ type: 'add', object: alternating.attach(object, { looks, showing: 0 }) })
+}
+setInterval(() => runtime.dispatch({ type: 'toggle' }), 2000)
